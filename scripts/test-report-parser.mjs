@@ -33,7 +33,7 @@ function asMap(text) {
   return Object.fromEntries(extractMetrics(text).map((m) => [m.metric, m.value]));
 }
 
-// ── IHG General Manager Report (Candlewood Suites Pensacola) ──────────────
+// ── IHG General Manager Report (Candlewood Suites, fictional sample) ──────────────
 console.log("\nIHG General Manager Report");
 {
   const text = read("ihg-gm-report.txt");
@@ -70,7 +70,7 @@ console.log("\nIHG General Manager Report");
   check("Available Rooms (22) was not read as inventory", m.rooms_available === 22, false);
 }
 
-// ── Hilton Hotel Statistics (Hampton Inn Pensacola) ───────────────────────
+// ── Hilton Hotel Statistics (Hampton Inn, fictional sample) ───────────────────────
 console.log("\nHilton Hotel Statistics");
 {
   const text = read("hilton-hotel-statistics.txt");
@@ -117,11 +117,11 @@ console.log("\nRegression: delimited layouts");
 console.log("\nHotel matching");
 {
   const owned = [
-    { hotel_id: "cw", name: "Candlewood Suites Pensacola University Area by IHG" },
+    { hotel_id: "cw", name: "Candlewood Suites Sample City University Area by IHG" },
     { hotel_id: "hiex", name: "Holiday Inn Express & Suites Destin E - Commons Mall" },
   ];
   const hiex = read("ihg-gm-report.txt").replace(
-    /Candlewood Suites Pensacola - University Area/,
+    /Candlewood Suites Sample City - University Area/,
     "Holiday Inn Express and Suites Destin E - Commons Mall Area"
   );
   check(
@@ -140,7 +140,7 @@ console.log("\nHotel matching");
   );
 
   check(
-    "Pensacola report still goes to Candlewood",
+    "Sample City report still goes to Candlewood",
     matchHotel(read("ihg-gm-report.txt"), "Candlewood Suites_Managers Flash", owned)?.hotelId,
     "cw"
   );
