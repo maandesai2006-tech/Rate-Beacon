@@ -1,36 +1,29 @@
 # Rate Beacon
 
-A free, self-hosted hotel **rate intelligence dashboard** — a lightweight
-Lighthouse/OTA-Insight-style tool. Track what competitor hotels charge night by
-night, spot high-demand dates, see where your own rate sits against the market,
-and watch how prices move over time.
+**Competitor rate tracking and demand signals for independent and franchise hotels, built on free data.**
 
-Rate data comes from the **free, keyless [Xotelo API](https://xotelo.com)**,
-which serves TripAdvisor's public meta-search prices across OTAs (Booking.com,
-Expedia, Agoda, …). Hosting fits entirely in **Vercel + Supabase free tiers**.
-No paid services, no API keys for the data source.
+**Live app:** https://rate-beacon.vercel.app (a demo page is at `/demo`)
 
-> Originally built on the Amadeus Self-Service API, which was decommissioned
-> on July 17, 2026 — Xotelo replaced it and is a better fit anyway: any hotel
-> on TripAdvisor works, identified simply by its TripAdvisor page URL.
+Big hotel groups pay for tools like Lighthouse or OTA Insight to see what nearby hotels charge each night. Small owners and general managers usually check by hand. I've worked at IHG and Marriott-brand hotels, and Rate Beacon is the tool I wanted there: paste your hotel's TripAdvisor link, and it finds your competitors, tracks their prices every day, and shows where your rate sits against the market.
 
 ## What it does
 
-- **Competitor rate grid** — paste your hotel's TripAdvisor link, pick 5–10
-  competitors (from the same location or by pasting their links); see
-  everyone's cheapest-OTA nightly rate for the next 7–120 days in a
-  color-coded grid (blue = cheaper than that night's market median,
-  red = pricier).
-- **Your rate vs the market** — mark your own hotel, or type your rates
-  directly into the grid if you're not on TripAdvisor; every night is banded
-  well-below → well-above market.
-- **Advice column** — ▲ *Raise* (at/below market on a high-demand night),
-  ▲ *Low?* (far below market), ▼ *High* (well above a soft market).
-- **Demand signal (0–100)** — built from how much of the comp set is sold out
-  plus how fast the market median has been climbing for that date.
-- **Rate history** — a daily snapshot job stores every rate; click any date to
-  see per-hotel price-evolution sparklines, and hover any cell to see which
-  OTA had the cheapest offer.
+- **Competitor rate grid.** Nightly rates for your hotel and 5 to 15 nearby competitors, up to 120 days out, colored by whether each rate is above or below that night's market median.
+- **Automatic competitor discovery.** Lists every hotel in the area, geocodes them, and picks the nearest ones, so no list has to be built by hand.
+- **Demand signal and advice.** A 0 to 100 score from competitor sell-outs and price momentum, with Raise, Low? and High hints per night.
+- **Demand forecast with backtesting.** Stored forecasts are checked against what prices actually did, and the app reports honestly when a forecast is no better than a simple baseline.
+- **Manager's report reader.** Reads the daily PDF reports that hotel systems email out and turns them into structured data.
+- **Multi-account and secure.** Each hotel group's data is separated by Postgres row-level security; stored mailbox passwords are encrypted.
+
+## Built with
+
+Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Supabase (Postgres with row-level security), Vercel Cron for daily price snapshots, the free Xotelo rate API, OpenStreetMap geocoding, and Google Gemini for reading unusual report layouts.
+
+## What I learned
+
+- Turning hotel revenue-management ideas (comp sets, rate parity, demand) into a working product.
+- Designing a database so tenants cannot see each other's data even if an API route has a bug.
+- Testing a forecast honestly with walk-forward backtests instead of trusting it.
 
 ## Try the data source first (10 seconds)
 
@@ -58,10 +51,6 @@ night two weeks out.
    account, so the database enforces the separation instead of the application
    code remembering to. Reveal each value before copying — the masked display
    is bullet characters, not the key.
-
-> Already done for this repo's owner: the project **rate-beacon**
-> (`https://fcyghazlfnytejvdxkfk.supabase.co`, us-east-1) exists with the
-> schema applied — just grab the service_role key from its dashboard.
 
 ### 2. Deploy to Vercel (~10 min)
 
@@ -140,33 +129,5 @@ priced over a short 7-night window so the extra coverage stays cheap.
   is isolated in [`src/lib/xotelo.ts`](src/lib/xotelo.ts) and can be swapped
   for another provider without touching the dashboard, database, or insights.
 
-## Stack
 
-Next.js 15 (App Router, TypeScript) · Tailwind CSS 4 · Supabase (Postgres) ·
-Xotelo API (`/api/rates`, `/api/list`) · Vercel Cron.
-
-## Rotating credentials
-
-Every secret this project uses has, at some point, been pasted into a chat
-window or a terminal. Before a second customer's data is in the system, rotate
-all of them. In order, because some depend on others:
-
-1. **`APP_SECRET`** — generate a new 32+ character random string. This
-   invalidates every stored mailbox password and every encrypted report
-   text, and changes each account's derived Supabase credentials. After
-   deploying: reconnect any mailbox from the reports tab (the password is
-   re-encrypted under the new secret), and the app resets each account's
-   auth-user password automatically on its next request.
-2. **`CRON_SECRET`** — any long random string. The app rewrites it into
-   `api_settings` on the next run, so the in-database scheduler follows.
-3. **`INGEST_SECRET`** — set the same new value on Vercel and in the
-   Cloudflare Worker (`npx wrangler secret put INGEST_SECRET`).
-4. **Supabase service role key** — Project Settings → API → *Rotate*. Update
-   `SUPABASE_SERVICE_ROLE_KEY` on Vercel and redeploy.
-5. **Third-party keys** you have set (Gemini, Ticketmaster) — regenerate in
-   each provider's console and update the environment variable.
-6. **App passwords** — sign in as each account you control and change them;
-   there is no shared admin password to rotate.
-
-Then run `/api/system-check`. Every row should be green, and *Tenant
-isolation* should still read "Enforced by the database".
+Operational notes, including how to rotate credentials, are in [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
